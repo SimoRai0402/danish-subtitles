@@ -3,7 +3,7 @@
 A small macOS app that generates English subtitles for Danish videos.
 
 ## Why I built this
-I'm an international student in Denmark. We were recommended some videos
+I'm an international student in Denmark. I was recommended some videos
 by a Danish content creator, but without subtitles they were impossible
 for me to follow. So I built a tool that does the translation for me:
 drag in a video, and a few minutes later you can watch it with English subtitles.
