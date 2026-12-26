@@ -1,0 +1,17 @@
+# Media e output
+Video/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.wav
+*.m4a
+*.srt
+
+# Python
+__pycache__/
+*.pyc
+
+# Spyder e macOS
+.spyproject/
+.DS_Store
