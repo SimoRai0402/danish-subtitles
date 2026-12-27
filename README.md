@@ -22,17 +22,17 @@ drag in a video, and a few minutes later you can watch it with English subtitles
 - [VLC](https://www.videolan.org/) (optional, for the "Watch in VLC" button)
 
 ## Installation
-​```bash
+```bash
 git clone https://github.com/SimoRai0402/danish-subtitles.git
 cd danish-subtitles
 conda env create -f environment.yml
 conda activate subtitles-dk-en
-​```
+```
 
 ## Usage
-​```bash
+```bash
 python gui.py
-​```
+```
 The first run downloads the Whisper model (~3 GB), so it takes a few extra minutes.
 
 ## Note
