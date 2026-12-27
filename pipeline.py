@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import os
 
+
 os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"  # hide Hugging Face download bars
 import mlx_whisper
 
@@ -23,9 +24,18 @@ MODEL = "mlx-community/whisper-large-v3-mlx"
 def extract_audio(video_path: Path, audio_path: Path) -> None:
     """Extract the audio track from the video: mono, 16 kHz, WAV."""
     audio_path.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(video_path),
-                    "-vn", "-ac", "1", "-ar", "16000", "-y", str(audio_path)],
-                   check=True)
+    try:
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(video_path),
+                        "-vn", "-ac", "1", "-ar", "16000", "-y", str(audio_path)],
+                       check=True, capture_output=True, text=True)
+    except FileNotFoundError as e:
+        raise RuntimeError("ffmpeg was not found. Install it with: "
+                           "conda install -c conda-forge ffmpeg") from e
+    except subprocess.CalledProcessError as e:
+        lines = e.stderr.strip().splitlines()
+        details = lines[-1] if lines else "unknown error"
+        raise RuntimeError("Could not read the audio from this video: it may be "
+                           f"corrupted or have no audio track.\n(ffmpeg: {details})") from e
 
 
 def transcribe_translate(audio_path: Path, model: str = MODEL) -> list[dict]:
@@ -77,5 +87,5 @@ def process_video(video_path: Path, on_status=print) -> Path:
 
 if __name__ == "__main__":
     # Quick test without the GUI: change this path to one of your own videos
-    srt = process_video(Path("Video/Video1.mp4"))
+    srt = process_video(Path("Video/Video_Hans.mp4"))
     print(srt)

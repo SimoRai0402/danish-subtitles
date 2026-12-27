@@ -9,9 +9,9 @@ Run with:  python gui.py
 import sys
 import subprocess
 from pathlib import Path
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import Qt, QThread, Signal, QTimer
 from PySide6.QtWidgets import (QApplication, QWidget, QLabel, QVBoxLayout,
-                               QProgressBar, QPushButton, QHBoxLayout)
+                               QProgressBar, QPushButton, QHBoxLayout, QMessageBox)
 from pipeline import process_video
 
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi"}
@@ -42,6 +42,7 @@ class MainWindow(QWidget):
         self.setWindowTitle("Danish → English Subtitles")
         self.resize(500, 300)
         self.setAcceptDrops(True)
+        self.worker = None   # no processing running yet
 
         self.label = QLabel("Drop a video here")
         self.label.setAlignment(Qt.AlignCenter)
@@ -79,12 +80,29 @@ class MainWindow(QWidget):
         """Called when the user drops the file."""
         url = event.mimeData().urls()[0]  # take the first dropped file
         file_path = Path(url.toLocalFile())
-        extension = file_path.suffix.lower()
-        if extension not in VIDEO_EXTENSIONS:
+        event.acceptProposedAction()
+        # Handle the file right after the drop has finished, so a dialog
+        # doesn't block the Finder while the drag is still in progress
+        QTimer.singleShot(0, lambda: self.handle_video(file_path))
+
+    def handle_video(self, file_path: Path):
+        """Check the dropped file and start processing if it's a video."""
+        if file_path.suffix.lower() not in VIDEO_EXTENSIONS:
             self.label.setText("This file is not a video")
-        else:
-            self.label.setText(f"Loaded: {file_path.name}")
-            self.start_processing(file_path)
+            return
+
+        srt_path = file_path.with_suffix(".srt")
+        if srt_path.exists():
+            answer = QMessageBox.question(
+                self, "Subtitles already exist",
+                f"{srt_path.name} already exists next to the video.\n"
+                "Do you want to overwrite it?")
+            if answer != QMessageBox.StandardButton.Yes:
+                self.label.setText("Cancelled: the existing subtitles were kept")
+                return
+
+        self.label.setText(f"Loaded: {file_path.name}")
+        self.start_processing(file_path)
 
     def start_processing(self, video_path: Path):
         self.worker = Worker(video_path)
@@ -120,6 +138,16 @@ class MainWindow(QWidget):
 
     def show_in_finder(self):
         subprocess.run(["open", "-R", str(self.srt_path)])
+
+    def closeEvent(self, event):
+        """Called when the user tries to close the window."""
+        if self.worker is not None and self.worker.isRunning():
+            QMessageBox.warning(
+                self, "Processing in progress",
+                "Please wait until the subtitles are ready before closing the app.")
+            event.ignore()   # keep the window open
+        else:
+            event.accept()
 
 
 if __name__ == "__main__":
